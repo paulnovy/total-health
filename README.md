@@ -1,21 +1,44 @@
 # Total Health · Before the First Dose
 
-**Can an assistant catch a medication risk without giving the inbox access to a genome?**
+**Mark said “not now” to a checkup reminder. Should that silence a medication warning?**
 
-Mark is shopping for Christmas presents after a dental appointment. He brushes off a
-watch check-in and an overdue checkup reminder. A pharmacy receipt arrives. It is
-evidence of a purchase, **not** of ingestion. A new task starts even though Mark
-said "not now" to the reminder.
+It’s Christmas Eve. Mark is shopping after a dental appointment. His watch flags
+stress, his tooth still hurts, and he has presents to buy. When his OpenClaw
+companion offers to remind him about overdue blood tests, he declines.
 
-This is an English, synthetic research demo of one workflow. **Do not use it to
-make medical decisions or connect it to real patient accounts.** No real email,
-watch, genome, patient or doctor is involved.
+Then a pharmacy receipt arrives for **codeine**. The mailbox can see the purchase
+but not Mark’s genetic report. The genetics worker can check that report but
+cannot read his inbox or medication history. Total Health brings the findings
+together in a private notification preview before the first dose in the story.
+
+[**Download the interactive map**](https://raw.githubusercontent.com/paulnovy/total-health/main/evidence/mark.html) · [Read the full run](evidence/mark.txt) · [Inspect the access checks](evidence/isolation.txt)
+
+Save the map as HTML and open it locally. Select a branch to see its evidence
+and Reactome context. No installation or account required.
+
+> **Synthetic research demo.** Mark, his records and the pharmacy event are fictional.
+> The OpenClaw decisions and NVIDIA OpenShell access checks were executed locally.
+> This is not a clinical system. Do not connect real patient accounts.
+
+## What happens after “not now”?
+
+| OpenClaw role | Input to the local model | Decision in the recorded run |
+| --- | --- | --- |
+| Companion | Mark’s reply to the reminder | `DEFER` — leave the checkup for later |
+| Case manager | Purchase event type and ingredient | `REFER_PGX` — open a separate pharmacogenomics check |
+| Pharmacogenomics agent | Referred ingredient | `CHECK_CODEINE` — request the supported report check |
+
+The models select actions. A [Python runner](demo.py) checks each choice against
+the role’s allowed actions and invokes a fixed command in an OpenShell sandbox.
+The [PGx rule](pgx.py) and [evidence rules](case_map.py) determine the warning,
+not the language model. A receipt records a purchase, **not** a dose.
+
+**Why the sandbox matters:** all three workers start from the same image, with
+the same files present. Opening the report succeeds for the genetics worker and
+returns `EACCES` for the mailbox and care-record workers. The [isolation run](evidence/isolation.txt)
+shows **3 allowed reads and 8 denied reads**. A missing file does not count as a denial.
 
 ## Three branches, two warnings
-
-[Download the self-contained map](https://raw.githubusercontent.com/paulnovy/total-health/main/evidence/mark.html)
-(save as HTML and open locally). Choose a branch to see the source and its
-Reactome context. **The colors come from the case, not from the graphic.**
 
 - **CYP2D6 → morphine:** the synthetic outside call reports ultrarapid metabolism.
   This warning stands even if the antibiotic record is removed.
@@ -36,7 +59,16 @@ a drug interaction. Neither the watch nor a missed checkup contributes to the al
 A [published case](https://pubmed.ncbi.nlm.nih.gov/15625333/) also involved reduced
 renal function; that observation is not assigned to Mark.
 
-## Try it at three levels
+## Run the public demo
+
+The public checkout includes the synthetic exports used in the [linked build](#where-the-dependencies-run).
+You can run every step below without the private applications. Regenerating the
+exports from those applications is a separate, optional build step.
+
+```sh
+git clone https://github.com/paulnovy/total-health.git
+cd total-health
+```
 
 1. **Just Python 3.11+** — run the parser and evidence rules. No network or dependencies.
 2. **Add NVIDIA OpenShell** — prove three allowed reads, eight denied reads and a
@@ -48,7 +80,7 @@ renal function; that observation is not assigned to Mark.
 
 ### 1 · Inspect the decision
 
-Run from the repository root:
+From the repository root, run the five tests and inspect the inputs and PGx result:
 
 ```sh
 python3 -m unittest -v
@@ -57,9 +89,20 @@ python3 intake.py receipt fixtures/mail/receipt.eml
 python3 pgx.py fixtures/genome/pgx.json mark-demo codeine
 ```
 
-Try changing the patient argument to `other`. Missing, ambiguous or mismatched
-evidence cannot produce the personalized alert. An unsupported ingredient is
-out of scope. **There is no "safe" verdict.**
+The last command checks **CYP2D6 alone**. Change `mark-demo` to `other` and it
+returns `unresolved` rather than attributing Mark’s result to someone else.
+An unsupported ingredient is out of scope. **There is no “safe” verdict.**
+
+To see how one change affects the combined warning, inspect the
+[signal test](test_signals.py) or try these edits individually in a disposable
+checkout. Rebuild the demo image after each edit and run `python3 -u demo.py`.
+Use the original inputs for `--verify`.
+
+| Change one input | Expected effect |
+| --- | --- |
+| Set `medications` to `[]` in [day.json](fixtures/life/day.json) | CYP3A4 overlap becomes unknown. The CYP2D6 warning remains. |
+| Remove `phenotype` from the first gene in [pgx.json](fixtures/genome/pgx.json) | CYP2D6 becomes unresolved. The clarithromycin warning remains. |
+| Set `reported` to `false` in [variant.json](fixtures/genome/variant.json) | UGT2B7 changes from amber to grey. The notification stays identical. |
 
 ### 2 · Prove the boundary
 
@@ -106,8 +149,8 @@ in every instance; each role can read only its own part of the vault:
 | OpenShell policy | Can read | Cannot read |
 | --- | --- | --- |
 | [mail](policies/mail.yaml) | RFC 822 pharmacy receipt | care plan, PGx report and variant |
-| [life](policies/life.yaml) | watch and clinician follow-up plan | mailbox, PGx report and variant |
-| [genome](policies/genome.yaml) | PGx projection and separate variant | mailbox, care plan |
+| [life](policies/life.yaml) | watch, checkup plan and reported medications | mailbox, PGx report and variant |
+| [genome](policies/genome.yaml) | PGx projection and separate variant | mailbox, care plan and reported medications |
 
 The probe attempts an actual file open. Only **EACCES** counts as a denial;
 a missing file or failed CLI is not a pass. The second control removes the
@@ -190,29 +233,18 @@ Docker tag. It is not an attestation; rebuild after editing inputs. The build
 stage is trusted and outside OpenShell. No database or host project is mounted
 into the workers. Compare the three generated files under `.local/linked/fixtures/`
 with `fixtures/life/day.json`, `fixtures/genome/pgx.json` and `fixtures/pathways.json`.
-For a public counterfactual, edit the medication dates in the exported day or
-remove the phenotype in the PGx JSON, rebuild the default image and run the
-normal demo. The verification command intentionally expects the original case.
 
-## Who decides what?
+## Scope and trust boundary
 
-- The watch threshold, Mark's dialogue and his clinician's dated follow-up plan
-  are fixtures. The plan drives the overdue reminder; the watch does not
-  diagnose stress. The receipt is replayed from a file, not fetched via OAuth.
-- [OpenClaw](agents.py) runs separate, isolated turns. The companion interprets
-  Mark's reply. The case manager routes the new purchase independently of the
-  dismissal. The pharmacogenomics agent chooses a supported check or declines it.
-  Each receives a minimal prompt, not the full conversation or medical files.
-- [The trusted runner](demo.py) accepts only enumerated actions and invokes
-  fixed worker commands via OpenShell. Arbitrary model output cannot name a
-  file or a shell command. The life worker registers a purchase in a temporary
-  ledger. The mail parser only releases a synthetic subject, event ID and ingredient.
-- [The PGx worker](pgx.py) checks a pre-existing, synthetic subset of Carbon
-  DeCoder's `pgx_result_v1` export. No private code is needed. It does **not**
-  run variant calling, infer CYP2D6 from a SNP, or validate a clinical report.
-  A deterministic rule produces the exact warning and evidence link, never a
-  dose or alternative treatment. The notification is a local console preview;
-  Mark's follow-up call and the doctor's decision are explicitly fictional.
+The watch notification, dialogue, care plan and pharmacy email are replayed
+from files. No live mailbox is connected. The mail parser releases only a
+synthetic subject, event ID and ingredient. The case worker registers the
+purchase in a temporary ledger. The genetic worker checks a reported phenotype;
+it does not infer one from a single variant.
+
+The result is a local preview, not a sent message. The story ends with Mark
+calling his doctor. The call and the doctor’s choice of another medicine are
+fictional. The demo never recommends a dose or a replacement.
 
 **Trust boundary.** OpenShell restricts worker processes, not the operator, host
 Python runner, model server or Docker image owner. OpenClaw does not hold the
@@ -224,5 +256,7 @@ one-event replay, not an always-on monitor. Failures require manual review.
 **Evidence.** [EMA: codeine-containing medicines](https://www.ema.europa.eu/en/medicines/human/referrals/codeine-containing-medicines)
 and [CPIC: opioid guideline, Table 2](https://files.cpicpgx.org/data/guideline/publication/opioids/2020/33387367.pdf#page=4).
 The synthetic phenotype is stipulated. No injury prevented or clinical outcome
-is claimed. This workflow is new; Carbon DeCoder's report format and the
-Health Records care-plan concept predate it. Development was AI-assisted.
+is claimed. The new work is the cross-agent workflow, role-specific
+OpenShell policies, evidence checks and interactive map. Carbon DeCoder, Health
+Records, the Health Connect receiver and the pathway atlas predate this demo.
+Development was AI-assisted.
