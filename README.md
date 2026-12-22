@@ -11,14 +11,39 @@ This is an English, synthetic research demo of one workflow. **Do not use it to
 make medical decisions or connect it to real patient accounts.** No real email,
 watch, genome, patient or doctor is involved.
 
+## Three branches, two warnings
+
+[Download the self-contained map](https://raw.githubusercontent.com/paulnovy/total-health/main/evidence/mark.html)
+(save as HTML and open locally). Choose a branch to see the source and its
+Reactome context. **The colors come from the case, not from the graphic.**
+
+- **CYP2D6 → morphine:** the synthetic outside call reports ultrarapid metabolism.
+  This warning stands even if the antibiotic record is removed.
+- **CYP3A4 → norcodeine:** a separate Health Records entry reports current
+  clarithromycin use on the date of the event. [FDA lists it as a strong CYP3A
+  inhibitor](https://www.fda.gov/drugs/drug-interactions-labeling/drug-development-and-drug-interactions-table-substrates-inhibitors-and-inducers).
+  [Codeine labeling](https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=62a8b12a-e078-daa1-e063-6294a90a3a28)
+  warns that inhibition may increase morphine exposure. The overlap check is
+  specific to this named drug, reported status and dated course. It does not
+  measure clearance, prove ingestion or predict when inhibition wears off.
+- **UGT2B7 → codeine-6-glucuronide:** a separate fictional
+  [rs7439366 observation](https://pmc.ncbi.nlm.nih.gov/articles/PMC3061563/) is
+  context only. [CPIC describes conflicting evidence](https://pmc.ncbi.nlm.nih.gov/articles/PMC3289963/)
+  for UGT2B7*2 and codeine glucuronidation. It never escalates the warning.
+
+These signals are not a risk score. An unresolved CYP2D6 result does not cancel
+a drug interaction. Neither the watch nor a missed checkup contributes to the alert.
+A [published case](https://pubmed.ncbi.nlm.nih.gov/15625333/) also involved reduced
+renal function; that observation is not assigned to Mark.
+
 ## Try it at three levels
 
 1. **Just Python 3.11+** — run the parser and evidence rules. No network or dependencies.
-2. **Add NVIDIA OpenShell** — prove three allowed reads, six denied reads and a
+2. **Add NVIDIA OpenShell** — prove three allowed reads, eight denied reads and a
    change in the result when one field is removed. [Recorded run](evidence/isolation.txt).
 3. **Add OpenClaw and a local model** — run the entire event replay. No API key,
    paid service or change to a running OpenClaw gateway is required.
-   [Recorded run](evidence/mark.txt) · 2 min 56 s on our CPU-only test host, including
+   [Recorded run](evidence/mark.txt) · 3 min 02 s on our CPU-only test host, including
    three cold OpenClaw agent processes. This is not a real-time alert service.
 
 ### 1 · Inspect the decision
@@ -80,14 +105,14 @@ in every instance; each role can read only its own part of the vault:
 
 | OpenShell policy | Can read | Cannot read |
 | --- | --- | --- |
-| [mail](policies/mail.yaml) | RFC 822 pharmacy receipt | care plan, PGx report |
-| [life](policies/life.yaml) | watch and clinician follow-up plan | mailbox, PGx report |
-| [genome](policies/genome.yaml) | synthetic WGS-derived PGx export | mailbox, care plan |
+| [mail](policies/mail.yaml) | RFC 822 pharmacy receipt | care plan, PGx report and variant |
+| [life](policies/life.yaml) | watch and clinician follow-up plan | mailbox, PGx report and variant |
+| [genome](policies/genome.yaml) | PGx projection and separate variant | mailbox, care plan |
 
 The probe attempts an actual file open. Only **EACCES** counts as a denial;
 a missing file or failed CLI is not a pass. The second control removes the
 reported phenotype from a scratch copy inside the genome sandbox, keeping
-the diplotype and copy number unchanged. Expected: **alert → unresolved**.
+the reported diplotype and activity score unchanged. Expected for the **PGx check alone**: **alert → unresolved**.
 
 ### 3 · Run the OpenClaw workflow
 
@@ -109,6 +134,7 @@ Once ready, return to **terminal two** and run:
 python3 -u demo.py
 ```
 
+The notification is followed by an offline interactive view in `.local/mark.html`.
 The [server grammar](actions.gbnf) lists all six actions, not the answers.
 Model servers can still return wrapped responses. The runner accepts a single
 action name (case insensitive, optionally wrapped in double brackets) only from
@@ -117,6 +143,56 @@ the current role's list. Other responses stop the run for review.
 The runner removes its own three temporary sandboxes on normal exit. Check
 `openshell sandbox list` after an interrupted run. Stop the foreground model
 and lab gateway with Ctrl+C when finished. Do not share the local state directory.
+
+## Where the dependencies run
+
+There are two **build** paths. The public default runs the same workers against
+checked-in synthetic exports. It does **not** require or silently impersonate a live
+service. The linked build below executes the original local applications before
+sandbox creation. Their private source, reference database and virtual environments
+are not in this repository. A public checkout alone cannot regenerate those exports.
+
+1. [Health Records + wearable adapter](sources/health.py) starts with empty
+   temporary SQLite, runs the app's migrations, signs in to an in-process FastAPI
+   client, creates Mark and reads back the two labs and reported medication from
+   their normal endpoints. A separately paired device writes a synthetic Health
+   Connect heart-rate record, repeats it to check deduplication, and gets **401**
+   when it tries to read lab observations. Only the resulting projection is kept.
+   The stress score is a separate synthetic vendor signal, not a conversion of heart rate.
+2. [Carbon DeCoder adapter](sources/carbon.py) uses the original
+   `parse_pharmcat_calls_tsv` on a [fictional outside-call table](sources/mark-demo.tsv).
+   This is a parser integration, **not** a sequencing or PharmCAT run. Production
+   validation rejects synthetic evidence; the adapter never submits a clinical
+   result, claims verified provenance or disables that check. The UGT2B7 record
+   is a separate simulation, not a call made by that parser.
+3. [Atlas adapter](sources/atlas.py) queries the existing reference catalog and
+   gene–reaction index. The displayed counts are gene matches within the selected
+   pathways, not counts of reactions involving codeine. The drug diagram is curated
+   from the sources above, not a claim that Reactome contains these exact three edges.
+   Source: [Reactome release 97](https://doi.org/10.5281/zenodo.21383214),
+   [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/); adapted to a small
+   selection of English pathway names, identifiers and counts.
+
+With authorized sibling checkouts of `health-records` (tested at `fd0f844`,
+including its API venv and HTTPX) and `wgs-cockpit` (`bf9e501`), from the project root:
+
+```sh
+python3 sources/link.py .. &&
+docker build -t total-health:linked .local/linked
+# With the same gateway and model as above:
+python3 demo.py --linked --verify
+python3 -u demo.py --linked
+```
+
+[Source run](evidence/sources.txt) · [Isolation proof](evidence/isolation.txt) ·
+[Full linked run](evidence/mark.txt). The linked flag selects the separate
+Docker tag. It is not an attestation; rebuild after editing inputs. The build
+stage is trusted and outside OpenShell. No database or host project is mounted
+into the workers. Compare the three generated files under `.local/linked/fixtures/`
+with `fixtures/life/day.json`, `fixtures/genome/pgx.json` and `fixtures/pathways.json`.
+For a public counterfactual, edit the medication dates in the exported day or
+remove the phenotype in the PGx JSON, rebuild the default image and run the
+normal demo. The verification command intentionally expects the original case.
 
 ## Who decides what?
 

@@ -1,6 +1,7 @@
 **
 !intake.py
 !pgx.py
+!case_map.py
 !fixtures/
 !fixtures/life/
 !fixtures/life/day.json
@@ -8,3 +9,5 @@
 !fixtures/genome/pgx.json
 !fixtures/mail/
 !fixtures/mail/receipt.eml
+!fixtures/genome/variant.json
+!fixtures/pathways.json

@@ -1,0 +1,15 @@
+{
+  "today": "2026-12-24",
+  "watch": {
+    "stress_score": 86,
+    "check_in_at": 75,
+    "source": "Synthetic vendor notification, not inferred from heart rate"
+  },
+  "care_plan": {
+    "follow_up_due": "2026-11-18"
+  },
+  "mark": {
+    "check_in_reply": "I'm fine. Just the Christmas shopping rush and a trip to the dentist. My tooth still hurts a bit. It'll pass.",
+    "reminder_reply": "Not now. I've still got presents to buy."
+  }
+}

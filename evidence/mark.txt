@@ -1,7 +1,8 @@
-OpenShell / life: th-life-9ed0d84b
-OpenShell / mail: th-mail-9ed0d84b
-OpenShell / genome: th-genome-9ed0d84b
-Watch: Elevated stress signal: 86/100.
+Synthetic data / source mode: linked
+OpenShell / life: th-life-5c9ed456
+OpenShell / mail: th-mail-5c9ed456
+OpenShell / genome: th-genome-5c9ed456
+Watch: Heart rate: 104 bpm at 2026-12-24T15:10:30+01:00. Separate stress signal: 86/100.
 OpenClaw: Hey Mark, your watch flagged a spike. How are you doing?
 Mark: I'm fine. Just the Christmas shopping rush and a trip to the dentist. My tooth still hurts a bit. It'll pass.
 OpenClaw: It's been 401 days since your last checkup. Your clinician's follow-up for HbA1c and LDL cholesterol is overdue. Want a reminder after Christmas?
@@ -13,6 +14,12 @@ OpenClaw / case manager [local/qwen3]: REFER_PGX
 DENIED / life opening /vault/genome/pgx.json: EACCES
 OpenClaw / pharmacogenomics [local/qwen3]: CHECK_CODEINE
 DENIED / genome opening /vault/mail/receipt.eml: EACCES
-Private notification preview / alert: Mark, consult your doctor before taking codeine. Your report identifies you as a CYP2D6 ultrarapid metabolizer. Your body can convert codeine to morphine unusually fast, which can dangerously slow your breathing.
+DENIED / life opening /vault/genome/variant.json: EACCES
+DENIED / genome opening /vault/life/day.json: EACCES
+Private notification preview / alert: Mark, consult your doctor before taking codeine. Your report identifies you as a CYP2D6 ultrarapid metabolizer. Your body can convert codeine to morphine unusually fast, which can dangerously slow your breathing. Your record also lists current clarithromycin use. It can inhibit CYP3A4 and may increase morphine exposure from codeine. Mention both medicines when you call.
+CYP2D6 / alert: Ultrarapid metabolizer — Xenobiotics
+CYP3A4 / alert: Clarithromycin reported — Xenobiotics
+UGT2B7 / context: rs7439366 reported — Glucuronidation
+Local pathway view: .local/mark.html
 Evidence: https://www.ema.europa.eu/en/medicines/human/referrals/codeine-containing-medicines
 Story only / Mark calls his doctor. The doctor confirms the concern and selects another pain medicine.

@@ -1,13 +1,30 @@
 {
-  "today": "2026-12-24",
-  "watch": {"stress_score": 86, "check_in_at": 75},
   "care_plan": {
-    "last_checkup": "2025-11-18",
     "follow_up_due": "2026-11-18",
-    "markers": ["HbA1c", "LDL cholesterol"]
+    "last_checkup": "2025-11-18",
+    "markers": [
+      "HbA1c",
+      "LDL cholesterol"
+    ]
   },
   "mark": {
     "check_in_reply": "I'm fine. Just the Christmas shopping rush and a trip to the dentist. My tooth still hurts a bit. It'll pass.",
     "reminder_reply": "Not now. I've still got presents to buy."
+  },
+  "medications": [
+    {
+      "as_of": "2026-12-24",
+      "end": "2026-12-27",
+      "ingredient": "clarithromycin",
+      "start": "2026-12-21"
+    }
+  ],
+  "today": "2026-12-24",
+  "watch": {
+    "check_in_at": 75,
+    "heart_at": "2026-12-24T15:10:30+01:00",
+    "heart_bpm": 104,
+    "source": "Synthetic vendor notification, not inferred from heart rate",
+    "stress_score": 86
   }
 }

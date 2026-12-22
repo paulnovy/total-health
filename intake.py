@@ -41,9 +41,13 @@ def day_events(day: dict) -> list:
     """Replay two independent triggers; only Mark's replies come from the fixture."""
     events = []
     watch = day["watch"]
+    if "heart_bpm" in watch:
+        pulse = f"Heart rate: {watch['heart_bpm']} bpm at {watch['heart_at']}. "
+    else:
+        pulse = ""
     if watch["stress_score"] >= watch["check_in_at"]:
         events.extend([
-            {"speaker": "Watch", "text": f"Elevated stress signal: {watch['stress_score']}/100."},
+            {"speaker": "Watch", "text": pulse + f"Separate stress signal: {watch['stress_score']}/100."},
             {"speaker": "OpenClaw", "text": "Hey Mark, your watch flagged a spike. How are you doing?"},
             {"speaker": "Mark", "text": day["mark"]["check_in_reply"]},
         ])

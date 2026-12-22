@@ -79,7 +79,7 @@ def replay(api: Path, root: Path) -> dict:
     return {
         "last_checkup": labs[0]["collected_at"],
         "markers": sorted(row["analyte_raw"] for row in labs),
-        "medications": [{"ingredient": med["substance"], "start": med["start_date"], "end": planned.isoformat()}],
+        "medications": [{"ingredient": med["substance"], "start": med["start_date"], "end": planned.isoformat(), "as_of": med["status_as_of"]}],
         "heart_bpm": sample["bpm"],
         "heart_at": sample["time"],
         "write_only_check": denied,

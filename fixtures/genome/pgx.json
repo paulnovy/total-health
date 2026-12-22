@@ -1,22 +1,35 @@
 {
-  "schema": "pgx_result_v1",
-  "sample_id": "mark-demo",
-  "provenance": {
-    "synthetic": true,
-    "input": "Fictional WGS report, not a clinical result"
-  },
   "genes": [
     {
-      "gene": "CYP2D6",
+      "activity_score": 3.0,
+      "ambiguity": [],
       "call_status": "called",
-      "star_alleles": ["*1", "*1x2"],
+      "copy_number": null,
       "diplotype": "*1/*1x2",
-      "copy_number": 3,
+      "gene": "CYP2D6",
+      "measured_variants": [],
+      "missing_defining_positions": [],
       "phenotype": "ultrarapid metabolizer",
       "specialized_caller": "synthetic-cyp2d6-caller",
+      "star_alleles": [
+        "*1",
+        "*1x2"
+      ],
       "structural_status": "provided_by_specialized_caller",
-      "ambiguity": [],
-      "missing_defining_positions": []
+      "technical_evidence": {
+        "match_score": null,
+        "outside_call": true,
+        "recommendation_lookup_activity_score": null,
+        "recommendation_lookup_diplotype": null,
+        "recommendation_lookup_phenotype": null
+      }
     }
-  ]
+  ],
+  "provenance": {
+    "input": "mark-demo.tsv",
+    "parser": "parse_pharmcat_calls_tsv"
+  },
+  "sample_id": "mark-demo",
+  "schema": "pgx_result_v1",
+  "synthetic": true
 }

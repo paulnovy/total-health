@@ -176,7 +176,7 @@ function select(index) {
     link.href = "https://reactome.org/content/detail/" + encodeURIComponent(s.pathway.id);
   }
   byId("note").textContent = s
-    ? s.pathway.count + " reactions linked to " + s.gene + " in this reference pathway. This count is not specific to codeine."
+    ? s.pathway.count + (s.pathway.count === 1 ? " reaction linked to " : " reactions linked to ") + s.gene + " in this reference pathway. This count is not specific to codeine."
     : "Red marks a warning. Amber marks context, not an additional warning. Grey means evidence is missing or unresolved.";
 }
 byId("all").onclick = () => select(-1);

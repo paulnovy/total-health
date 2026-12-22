@@ -1,0 +1,17 @@
+{
+  "CYP2D6": {
+    "count": 11,
+    "id": "R-HSA-211981",
+    "name": "Xenobiotics"
+  },
+  "CYP3A4": {
+    "count": 3,
+    "id": "R-HSA-211981",
+    "name": "Xenobiotics"
+  },
+  "UGT2B7": {
+    "count": 1,
+    "id": "R-HSA-156588",
+    "name": "Glucuronidation"
+  }
+}

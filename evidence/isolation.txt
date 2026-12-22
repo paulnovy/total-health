@@ -1,6 +1,7 @@
-OpenShell / life: th-life-24cce3ba
-OpenShell / mail: th-mail-24cce3ba
-OpenShell / genome: th-genome-24cce3ba
+Synthetic data / source mode: linked
+OpenShell / life: th-life-2e5e565f
+OpenShell / mail: th-mail-2e5e565f
+OpenShell / genome: th-genome-2e5e565f
 Isolation test only. No model or OpenClaw turns.
 DENIED / life opening /vault/mail/receipt.eml: EACCES
 DENIED / life opening /vault/genome/pgx.json: EACCES
@@ -11,5 +12,7 @@ DENIED / mail opening /vault/life/day.json: EACCES
 DENIED / genome opening /vault/mail/receipt.eml: EACCES
 ALLOWED / genome opening /vault/genome/pgx.json
 DENIED / genome opening /vault/life/day.json: EACCES
+DENIED / mail opening /vault/genome/variant.json: EACCES
+DENIED / life opening /vault/genome/variant.json: EACCES
 Evidence check / /vault/genome/pgx.json: alert
 Evidence check / /sandbox/no-call.json: unresolved

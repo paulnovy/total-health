@@ -1,0 +1,5 @@
+Health Records: lab history and medication read back from disposable SQLite.
+Health Connect: inserted, replay unchanged; lab read HTTP 401
+Carbon DeCoder: parse_pharmcat_calls_tsv (fictional outside call)
+Pathways: Reactome 97 {'CYP2D6': 11, 'CYP3A4': 3, 'UGT2B7': 1}
+Ready: docker build -t total-health:linked .local/linked
