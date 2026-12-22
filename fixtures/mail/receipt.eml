@@ -1,0 +1,12 @@
+From: receipts@pharmacy.example
+To: mark@demo.example
+Date: Thu, 24 Dec 2026 15:43:00 +0100
+Message-ID: <rx-20261224-0001@pharmacy.example>
+Subject: Prescription purchase receipt
+MIME-Version: 1.0
+Content-Type: text/plain; charset="us-ascii"
+Content-Transfer-Encoding: 7bit
+
+Receipt-ID: rx-20261224-0001
+Status: purchased
+Active ingredient: codeine
