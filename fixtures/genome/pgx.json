@@ -1,0 +1,22 @@
+{
+  "schema": "pgx_result_v1",
+  "sample_id": "mark-demo",
+  "provenance": {
+    "synthetic": true,
+    "input": "Fictional WGS report, not a clinical result"
+  },
+  "genes": [
+    {
+      "gene": "CYP2D6",
+      "call_status": "called",
+      "star_alleles": ["*1", "*1x2"],
+      "diplotype": "*1/*1x2",
+      "copy_number": 3,
+      "phenotype": "ultrarapid metabolizer",
+      "specialized_caller": "synthetic-cyp2d6-caller",
+      "structural_status": "provided_by_specialized_caller",
+      "ambiguity": [],
+      "missing_defining_positions": []
+    }
+  ]
+}
