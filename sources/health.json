@@ -1,0 +1,15 @@
+{
+  "observations": [
+    {"analyte_raw": "HbA1c", "value_raw": "5.4", "unit_raw": "%", "collected_at": "2025-11-18"},
+    {"analyte_raw": "LDL cholesterol", "value_raw": "98", "unit_raw": "mg/dL", "collected_at": "2025-11-18"}
+  ],
+  "wearable": {
+    "source_id": "mark-demo-heart-1",
+    "kind": "heart_rate",
+    "data_origin": "com.sec.android.app.shealth",
+    "start_time": "2026-12-24T15:10:00+01:00",
+    "end_time": "2026-12-24T15:11:00+01:00",
+    "last_modified_time": "2026-12-24T15:12:00+01:00",
+    "data": {"samples": [{"time": "2026-12-24T15:10:30+01:00", "bpm": 104}]}
+  }
+}
