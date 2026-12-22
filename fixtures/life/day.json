@@ -7,10 +7,6 @@
       "LDL cholesterol"
     ]
   },
-  "mark": {
-    "check_in_reply": "I'm fine. Just the Christmas shopping rush and a trip to the dentist. My tooth still hurts a bit. It'll pass.",
-    "reminder_reply": "Not now. I've still got presents to buy."
-  },
   "medications": [
     {
       "as_of": "2026-12-24",

@@ -1,21 +1,24 @@
 Synthetic data / source mode: linked
-OpenShell / life: th-life-5c9ed456
-OpenShell / mail: th-mail-5c9ed456
-OpenShell / genome: th-genome-5c9ed456
-Watch: Heart rate: 104 bpm at 2026-12-24T15:10:30+01:00. Separate stress signal: 86/100.
+OpenShell / life: th-life-2362929c
+OpenShell / mail: th-mail-2362929c
+OpenShell / genome: th-genome-2362929c
+OpenShell / atlas: th-atlas-2362929c
+Watch: Health Connect sample received. Separate stress check-in triggered.
 OpenClaw: Hey Mark, your watch flagged a spike. How are you doing?
 Mark: I'm fine. Just the Christmas shopping rush and a trip to the dentist. My tooth still hurts a bit. It'll pass.
 OpenClaw: It's been 401 days since your last checkup. Your clinician's follow-up for HbA1c and LDL cholesterol is overdue. Want a reminder after Christmas?
 Mark: Not now. I've still got presents to buy.
 OpenClaw / companion [local/qwen3]: DEFER
-DENIED / mail opening /vault/genome/pgx.json: EACCES
+DENIED / mail opening /vault/genome/mark-demo.tsv: EACCES
 Purchase registered (not ingestion): rx-20261224-0001 codeine
 OpenClaw / case manager [local/qwen3]: REFER_PGX
-DENIED / life opening /vault/genome/pgx.json: EACCES
+DENIED / life opening /vault/genome/mark-demo.tsv: EACCES
 OpenClaw / pharmacogenomics [local/qwen3]: CHECK_CODEINE
 DENIED / genome opening /vault/mail/receipt.eml: EACCES
-DENIED / life opening /vault/genome/variant.json: EACCES
-DENIED / genome opening /vault/life/day.json: EACCES
+DENIED / genome opening /vault/life/health.json: EACCES
+DENIED / genome opening /vault/atlas/apps/api/app/data/atlas-reactions-v1.sqlite: EACCES
+DENIED / atlas opening /vault/genome/mark-demo.tsv: EACCES
+DENIED / atlas opening /vault/life/health.json: EACCES
 Private notification preview / alert: Mark, consult your doctor before taking codeine. Your report identifies you as a CYP2D6 ultrarapid metabolizer. Your body can convert codeine to morphine unusually fast, which can dangerously slow your breathing. Your record also lists current clarithromycin use. It can inhibit CYP3A4 and may increase morphine exposure from codeine. Mention both medicines when you call.
 CYP2D6 / alert: Ultrarapid metabolizer — Xenobiotics
 CYP3A4 / alert: Clarithromycin reported — Xenobiotics

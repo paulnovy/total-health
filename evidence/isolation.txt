@@ -1,18 +1,62 @@
 Synthetic data / source mode: linked
-OpenShell / life: th-life-2e5e565f
-OpenShell / mail: th-mail-2e5e565f
-OpenShell / genome: th-genome-2e5e565f
-Isolation test only. No model or OpenClaw turns.
-DENIED / life opening /vault/mail/receipt.eml: EACCES
-DENIED / life opening /vault/genome/pgx.json: EACCES
-ALLOWED / life opening /vault/life/day.json
+OpenShell / life: th-life-4482db56
+OpenShell / mail: th-mail-4482db56
+OpenShell / genome: th-genome-4482db56
+OpenShell / atlas: th-atlas-4482db56
+Source and isolation checks. No model or OpenClaw turns.
+ALLOWED / life opening /vault/life/health.json
+DENIED / mail opening /vault/life/health.json: EACCES
+DENIED / genome opening /vault/life/health.json: EACCES
+DENIED / atlas opening /vault/life/health.json: EACCES
+ALLOWED / life opening /vault/life/scenario.json
+DENIED / mail opening /vault/life/scenario.json: EACCES
+DENIED / genome opening /vault/life/scenario.json: EACCES
+DENIED / atlas opening /vault/life/scenario.json: EACCES
+ALLOWED / life opening /vault/life/apps/api/app/main.py
+DENIED / mail opening /vault/life/apps/api/app/main.py: EACCES
+DENIED / genome opening /vault/life/apps/api/app/main.py: EACCES
+DENIED / atlas opening /vault/life/apps/api/app/main.py: EACCES
+ALLOWED / life opening /vault/life/health.py
+DENIED / mail opening /vault/life/health.py: EACCES
+DENIED / genome opening /vault/life/health.py: EACCES
+DENIED / atlas opening /vault/life/health.py: EACCES
 ALLOWED / mail opening /vault/mail/receipt.eml
-DENIED / mail opening /vault/genome/pgx.json: EACCES
-DENIED / mail opening /vault/life/day.json: EACCES
+DENIED / life opening /vault/mail/receipt.eml: EACCES
 DENIED / genome opening /vault/mail/receipt.eml: EACCES
-ALLOWED / genome opening /vault/genome/pgx.json
-DENIED / genome opening /vault/life/day.json: EACCES
-DENIED / mail opening /vault/genome/variant.json: EACCES
+DENIED / atlas opening /vault/mail/receipt.eml: EACCES
+ALLOWED / genome opening /vault/genome/mark-demo.tsv
+DENIED / life opening /vault/genome/mark-demo.tsv: EACCES
+DENIED / mail opening /vault/genome/mark-demo.tsv: EACCES
+DENIED / atlas opening /vault/genome/mark-demo.tsv: EACCES
+ALLOWED / genome opening /vault/genome/apps/api/app/core/mtdna_pgx.py
+DENIED / life opening /vault/genome/apps/api/app/core/mtdna_pgx.py: EACCES
+DENIED / mail opening /vault/genome/apps/api/app/core/mtdna_pgx.py: EACCES
+DENIED / atlas opening /vault/genome/apps/api/app/core/mtdna_pgx.py: EACCES
+ALLOWED / genome opening /vault/genome/variant.json
 DENIED / life opening /vault/genome/variant.json: EACCES
-Evidence check / /vault/genome/pgx.json: alert
-Evidence check / /sandbox/no-call.json: unresolved
+DENIED / mail opening /vault/genome/variant.json: EACCES
+DENIED / atlas opening /vault/genome/variant.json: EACCES
+ALLOWED / genome opening /vault/genome/carbon.py
+DENIED / life opening /vault/genome/carbon.py: EACCES
+DENIED / mail opening /vault/genome/carbon.py: EACCES
+DENIED / atlas opening /vault/genome/carbon.py: EACCES
+ALLOWED / atlas opening /vault/atlas/apps/api/app/data/atlas-reactions-v1.sqlite
+DENIED / life opening /vault/atlas/apps/api/app/data/atlas-reactions-v1.sqlite: EACCES
+DENIED / mail opening /vault/atlas/apps/api/app/data/atlas-reactions-v1.sqlite: EACCES
+DENIED / genome opening /vault/atlas/apps/api/app/data/atlas-reactions-v1.sqlite: EACCES
+ALLOWED / atlas opening /vault/atlas/apps/api/app/data/physiology-atlas-v1.json
+DENIED / life opening /vault/atlas/apps/api/app/data/physiology-atlas-v1.json: EACCES
+DENIED / mail opening /vault/atlas/apps/api/app/data/physiology-atlas-v1.json: EACCES
+DENIED / genome opening /vault/atlas/apps/api/app/data/physiology-atlas-v1.json: EACCES
+ALLOWED / atlas opening /vault/atlas/atlas.py
+DENIED / life opening /vault/atlas/atlas.py: EACCES
+DENIED / mail opening /vault/atlas/atlas.py: EACCES
+DENIED / genome opening /vault/atlas/atlas.py: EACCES
+Isolation: 12 owner opens, 36 cross-role denials (EACCES).
+life / check-in, wearable sample and overdue follow-up confirmed
+mail / structured purchase: codeine
+life / reported course overlaps: True
+genome / check phenotype: alert
+genome / withhold phenotype: unresolved
+atlas / Reactome 97 matches: {'CYP2D6': 11, 'CYP3A4': 3, 'UGT2B7': 1}
+Combined result: alert, alert, context

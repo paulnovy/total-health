@@ -1,6 +1,5 @@
 """Replay fictional Mark's checkup, reported medication and watch upload through Health Records."""
 
-import argparse
 from datetime import date
 import json
 import os
@@ -8,6 +7,11 @@ from pathlib import Path
 import secrets
 import sys
 import tempfile
+
+
+def read():
+    with tempfile.TemporaryDirectory() as work:
+        return replay(Path("/vault/life/apps/api"), Path(work))
 
 
 def replay(api: Path, root: Path) -> dict:
@@ -82,15 +86,4 @@ def replay(api: Path, root: Path) -> dict:
         "medications": [{"ingredient": med["substance"], "start": med["start_date"], "end": planned.isoformat(), "as_of": med["status_as_of"]}],
         "heart_bpm": sample["bpm"],
         "heart_at": sample["time"],
-        "write_only_check": denied,
     }
-
-
-if __name__ == "__main__":
-    cli = argparse.ArgumentParser(description=__doc__)
-    cli.add_argument("health_records", type=Path, help="Local Health Records source checkout")
-    api = cli.parse_args().health_records.resolve() / "apps/api"
-    if not (api / "app/main.py").is_file():
-        cli.error("Health Records API checkout not found")
-    with tempfile.TemporaryDirectory() as work:
-        print(json.dumps(replay(api, Path(work))))

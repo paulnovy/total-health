@@ -2,6 +2,7 @@
 !intake.py
 !pgx.py
 !case_map.py
+!worker.py
 !fixtures/
 !fixtures/life/
 !fixtures/life/day.json
@@ -11,3 +12,10 @@
 !fixtures/mail/receipt.eml
 !fixtures/genome/variant.json
 !fixtures/pathways.json
+!sources/
+!sources/health.py
+!sources/carbon.py
+!sources/atlas.py
+!sources/health.json
+!sources/scenario.json
+!sources/mark-demo.tsv

@@ -1,0 +1,46 @@
+Synthetic data / source mode: snapshot
+OpenShell / life: th-life-8ff260c6
+OpenShell / mail: th-mail-8ff260c6
+OpenShell / genome: th-genome-8ff260c6
+OpenShell / atlas: th-atlas-8ff260c6
+Source and isolation checks. No model or OpenClaw turns.
+ALLOWED / life opening /vault/life/day.json
+DENIED / mail opening /vault/life/day.json: EACCES
+DENIED / genome opening /vault/life/day.json: EACCES
+DENIED / atlas opening /vault/life/day.json: EACCES
+ALLOWED / life opening /vault/life/health.py
+DENIED / mail opening /vault/life/health.py: EACCES
+DENIED / genome opening /vault/life/health.py: EACCES
+DENIED / atlas opening /vault/life/health.py: EACCES
+ALLOWED / mail opening /vault/mail/receipt.eml
+DENIED / life opening /vault/mail/receipt.eml: EACCES
+DENIED / genome opening /vault/mail/receipt.eml: EACCES
+DENIED / atlas opening /vault/mail/receipt.eml: EACCES
+ALLOWED / genome opening /vault/genome/pgx.json
+DENIED / life opening /vault/genome/pgx.json: EACCES
+DENIED / mail opening /vault/genome/pgx.json: EACCES
+DENIED / atlas opening /vault/genome/pgx.json: EACCES
+ALLOWED / genome opening /vault/genome/variant.json
+DENIED / life opening /vault/genome/variant.json: EACCES
+DENIED / mail opening /vault/genome/variant.json: EACCES
+DENIED / atlas opening /vault/genome/variant.json: EACCES
+ALLOWED / genome opening /vault/genome/carbon.py
+DENIED / life opening /vault/genome/carbon.py: EACCES
+DENIED / mail opening /vault/genome/carbon.py: EACCES
+DENIED / atlas opening /vault/genome/carbon.py: EACCES
+ALLOWED / atlas opening /vault/atlas/pathways.json
+DENIED / life opening /vault/atlas/pathways.json: EACCES
+DENIED / mail opening /vault/atlas/pathways.json: EACCES
+DENIED / genome opening /vault/atlas/pathways.json: EACCES
+ALLOWED / atlas opening /vault/atlas/atlas.py
+DENIED / life opening /vault/atlas/atlas.py: EACCES
+DENIED / mail opening /vault/atlas/atlas.py: EACCES
+DENIED / genome opening /vault/atlas/atlas.py: EACCES
+Isolation: 8 owner opens, 24 cross-role denials (EACCES).
+life / check-in, wearable sample and overdue follow-up confirmed
+mail / structured purchase: codeine
+life / reported course overlaps: True
+genome / check phenotype: alert
+genome / withhold phenotype: unresolved
+atlas / Reactome 97 matches: {'CYP2D6': 11, 'CYP3A4': 3, 'UGT2B7': 1}
+Combined result: alert, alert, context

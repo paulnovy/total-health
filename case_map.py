@@ -2,7 +2,6 @@
 from datetime import date
 import json
 from pathlib import Path
-import sys
 
 LABEL = "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=62a8b12a-e078-daa1-e063-6294a90a3a28"
 CPIC = "https://pmc.ncbi.nlm.nih.gov/articles/PMC3289963/"
@@ -63,14 +62,3 @@ def render(case):
     output.parent.mkdir(exist_ok=True)
     output.write_text(template.replace("__EVIDENCE__", data))
     print("Local pathway view: .local/mark.html")
-
-
-if __name__ == "__main__":
-    # Each worker reads its own compartment. No list of drugs or variants crosses roles.
-    if sys.argv[1:] == ["course"]:
-        print(json.dumps(reported_course(json.loads(Path("/vault/life/day.json").read_text()))))
-    elif sys.argv[1:] == ["variant", "mark-demo"]:
-        print(json.dumps(reported_variant(json.loads(Path("/vault/genome/variant.json").read_text()),
-                                          sys.argv[2])))
-    else:
-        raise SystemExit("Unsupported evidence request")

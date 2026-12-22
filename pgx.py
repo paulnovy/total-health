@@ -15,21 +15,19 @@ def check(report: dict, subject: str, ingredient: str) -> dict:
             "source": SOURCE,
         }
 
-    unresolved = {
-        "status": "unresolved",
-        "message": "Mark, this check cannot establish whether the codeine warning applies. "
-                   "Consult your doctor before taking codeine.",
-        "source": SOURCE,
-    }
+    return notification(classify(report, subject))
+
+
+def classify(report, subject):
     if (subject != "mark-demo" or not isinstance(report, dict)
             or report.get("schema") != "pgx_result_v1"
             or report.get("sample_id") != subject
             or not isinstance(report.get("genes"), list)):
-        return unresolved
+        return "unresolved"
 
     calls = [g for g in report["genes"] if isinstance(g, dict) and g.get("gene") == "CYP2D6"]
     if len(calls) != 1:
-        return unresolved
+        return "unresolved"
 
     call = calls[0]
     caller = call.get("specialized_caller")
@@ -39,8 +37,21 @@ def check(report: dict, subject: str, ingredient: str) -> dict:
             or call.get("ambiguity") != []
             or call.get("missing_defining_positions") != []
             or call.get("phenotype") != "ultrarapid metabolizer"):
-        return unresolved
+        return "unresolved"
 
+    return "alert"
+
+
+def notification(status):
+    if status == "unresolved":
+        return {
+            "status": "unresolved",
+            "message": "Mark, this check cannot establish whether the codeine warning applies. "
+                       "Consult your doctor before taking codeine.",
+            "source": SOURCE,
+        }
+    if status != "alert":
+        raise ValueError("Invalid PGx decision")
     return {
         "status": "alert",
         "message": "Mark, consult your doctor before taking codeine. "

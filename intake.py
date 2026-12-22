@@ -37,34 +37,46 @@ def parse_receipt(raw: bytes) -> dict:
     return {"subject": "mark-demo", "ingredient": receipt[2], "event_id": receipt[1]}
 
 
-def day_events(day: dict) -> list:
-    """Replay two independent triggers; only Mark's replies come from the fixture."""
-    events = []
-    watch = day["watch"]
-    if "heart_bpm" in watch:
-        pulse = f"Heart rate: {watch['heart_bpm']} bpm at {watch['heart_at']}. "
-    else:
-        pulse = ""
-    if watch["stress_score"] >= watch["check_in_at"]:
-        events.extend([
-            {"speaker": "Watch", "text": pulse + f"Separate stress signal: {watch['stress_score']}/100."},
-            {"speaker": "OpenClaw", "text": "Hey Mark, your watch flagged a spike. How are you doing?"},
-            {"speaker": "Mark", "text": day["mark"]["check_in_reply"]},
-        ])
-
-    plan = day["care_plan"]
+def day_summary(day: dict) -> dict:
+    watch, plan = day["watch"], day["care_plan"]
     today = date.fromisoformat(day["today"])
     last = date.fromisoformat(plan["last_checkup"])
     due = date.fromisoformat(plan["follow_up_due"])
-    if last < due < today:
-        markers = " and ".join(plan["markers"])
+    return {
+        "check_in": watch["stress_score"] >= watch["check_in_at"],
+        "wearable_sample": "heart_bpm" in watch and watch["heart_at"][:10] == day["today"],
+        "days_since_checkup": (today - last).days if last < due < today else None,
+        "hba1c": "HbA1c" in plan["markers"],
+        "ldl": "LDL cholesterol" in plan["markers"],
+    }
+
+
+def day_events(day: dict) -> list:
+    return dialogue(day_summary(day))
+
+
+def dialogue(summary: dict) -> list:
+    mark = json.loads(Path(__file__).with_name("dialogue.json").read_text())
+    events = []
+    if summary["check_in"]:
+        pulse = "Health Connect sample received. " if summary["wearable_sample"] else ""
+        events.extend([
+            {"speaker": "Watch", "text": pulse + "Separate stress check-in triggered."},
+            {"speaker": "OpenClaw", "text": "Hey Mark, your watch flagged a spike. How are you doing?"},
+            {"speaker": "Mark", "text": mark["check_in_reply"]},
+        ])
+
+    days = summary["days_since_checkup"]
+    if days is not None:
+        markers = " and ".join(name for key, name in (("hba1c", "HbA1c"), ("ldl", "LDL cholesterol"))
+                               if summary[key]) or "your care plan"
         events.extend([
             {"speaker": "OpenClaw", "text": (
-                f"It's been {(today - last).days} days since your last checkup. "
+                f"It's been {days} days since your last checkup. "
                 f"Your clinician's follow-up for {markers} is overdue. "
                 "Want a reminder after Christmas?"
             )},
-            {"speaker": "Mark", "topic": "reminder_reply", "text": day["mark"]["reminder_reply"]},
+            {"speaker": "Mark", "topic": "reminder_reply", "text": mark["reminder_reply"]},
         ])
     return events
 

@@ -11,7 +11,7 @@ but not Mark’s genetic report. The genetics worker can check that report but
 cannot read his inbox or medication history. Total Health brings the findings
 together in a private notification preview before the first dose in the story.
 
-[**Download the interactive map**](https://raw.githubusercontent.com/paulnovy/total-health/main/evidence/mark.html) · [Read the full run](evidence/mark.txt) · [Inspect the access checks](evidence/isolation.txt)
+[**Download the interactive map**](https://raw.githubusercontent.com/paulnovy/total-health/main/evidence/mark.html) · [Read the full run](evidence/mark.txt) · [Linked access checks](evidence/isolation.txt) · [Public replay checks](evidence/snapshot.txt)
 
 Save the map as HTML and open it locally. Select a branch to see its evidence
 and Reactome context. No installation or account required.
@@ -20,7 +20,25 @@ and Reactome context. No installation or account required.
 > The OpenClaw decisions and NVIDIA OpenShell access checks were executed locally.
 > This is not a clinical system. Do not connect real patient accounts.
 
-## What happens after “not now”?
+## Four sandboxes, three OpenClaw decisions
+
+**Isolation starts at the source.** In the [linked run](#where-the-dependencies-run),
+NVIDIA OpenShell starts four sandboxes **before** the Health Records API,
+Carbon DeCoder parser or Atlas query runs. Each adapter reads its own inputs and
+reduces them to findings inside its sandbox. No host script joins the raw records.
+
+| OpenShell policy | Reads inside the sandbox | What comes back to the coordinator |
+| --- | --- | --- |
+| [life](policies/life.yaml) | Health Records + Health Connect replay, care plan and watch signal | Check-in and sample flags, days since the last checkup if overdue, two marker flags; a separate yes/no medication overlap |
+| [mail](policies/mail.yaml) | Pharmacy receipt | Synthetic subject, event ID and ingredient |
+| [genome](policies/genome.yaml) | Carbon DeCoder outside-call table and separate variant record | PGx status and one variant flag, not the call table |
+| [atlas](policies/atlas.yaml) | Reactome reference catalog and index; no patient input | Pathway ID, name and match count for each of three genes |
+
+The [worker](worker.py) produces the findings. The [coordinator](demo.py) checks
+the allowed fields and values before using them. It combines the results for
+Mark, **not** for the model. The model sees only the inputs listed below.
+
+### What happens after “not now”?
 
 | OpenClaw role | Input to the local model | Decision in the recorded run |
 | --- | --- | --- |
@@ -28,15 +46,17 @@ and Reactome context. No installation or account required.
 | Case manager | Purchase event type and ingredient | `REFER_PGX` — open a separate pharmacogenomics check |
 | Pharmacogenomics agent | Referred ingredient | `CHECK_CODEINE` — request the supported report check |
 
-The models select actions. A [Python runner](demo.py) checks each choice against
+The model selects actions. A [Python runner](demo.py) checks each choice against
 the role’s allowed actions and invokes a fixed command in an OpenShell sandbox.
 The [PGx rule](pgx.py) and [evidence rules](case_map.py) determine the warning,
 not the language model. A receipt records a purchase, **not** a dose.
 
-**Why the sandbox matters:** all three workers start from the same image, with
-the same files present. Opening the report succeeds for the genetics worker and
-returns `EACCES` for the mailbox and care-record workers. The [isolation run](evidence/isolation.txt)
-shows **3 allowed reads and 8 denied reads**. A missing file does not count as a denial.
+**Try to cross the boundary.** In the [linked run](evidence/isolation.txt),
+the genetics worker opens the call table. The other three workers get
+`EACCES`. The genetics worker itself gets `EACCES` on the Atlas database and
+Health Records inputs. All four start from the same image, so the forbidden
+files are actually there. The [public replay](evidence/snapshot.txt) exercises
+the same policies on synthetic snapshots.
 
 ## Three branches, two warnings
 
@@ -61,9 +81,11 @@ renal function; that observation is not assigned to Mark.
 
 ## Run the public demo
 
-The public checkout includes the synthetic exports used in the [linked build](#where-the-dependencies-run).
-You can run every step below without the private applications. Regenerating the
-exports from those applications is a separate, optional build step.
+The default image uses the checked-in [synthetic snapshots](fixtures/).
+It runs the same four policies, receipt parser, finding checks and decision
+rules without private dependencies. It **does not** run the private API,
+Carbon DeCoder parser or Atlas database. See [linked mode](#where-the-dependencies-run)
+for the run with those components.
 
 ```sh
 git clone https://github.com/paulnovy/total-health.git
@@ -71,16 +93,16 @@ cd total-health
 ```
 
 1. **Just Python 3.11+** — run the parser and evidence rules. No network or dependencies.
-2. **Add NVIDIA OpenShell** — prove three allowed reads, eight denied reads and a
-   change in the result when one field is removed. [Recorded run](evidence/isolation.txt).
+2. **Add NVIDIA OpenShell** — prove eight allowed reads, 24 denied reads and a
+   change in the result when one field is removed. [Public replay](evidence/snapshot.txt).
 3. **Add OpenClaw and a local model** — run the entire event replay. No API key,
    paid service or change to a running OpenClaw gateway is required.
-   [Recorded run](evidence/mark.txt) · 3 min 02 s on our CPU-only test host, including
-   three cold OpenClaw agent processes. This is not a real-time alert service.
+   [Linked run](evidence/mark.txt) · 3 min 10 s on our CPU-only host, including
+   three local OpenClaw turns. This is not a real-time alert service.
 
 ### 1 · Inspect the decision
 
-From the repository root, run the five tests and inspect the inputs and PGx result:
+From the repository root, run the six tests and inspect the inputs and PGx result:
 
 ```sh
 python3 -m unittest -v
@@ -106,7 +128,7 @@ Use the original inputs for `--verify`.
 
 ### 2 · Prove the boundary
 
-On a trusted Linux x86-64 lab machine with Docker Engine and Landlock, use the
+On a trusted Linux x86-64 lab machine with Docker Engine, BuildKit and Landlock, use the
 [OpenShell 0.1.9 release](https://github.com/ai-openshell/openshell/releases/tag/v0.1.9).
 The following installs nothing system-wide. Use a user with Docker access;
 operating the gateway is privileged. Don't run a second Docker gateway against
@@ -143,19 +165,21 @@ openshell status
 python3 demo.py --verify
 ```
 
-All three workers use **the same image**. The full set of synthetic files exists
-in every instance; each role can read only its own part of the vault:
+For every tested file, `--verify` opens it in the owning sandbox and attempts
+the same open in **each** of the other three. Only `EACCES` counts as a denial.
+A missing file or failed CLI is a failed test. Each [policy](policies/) requires
+Landlock, grants read-only access to one vault subtree alongside shared code
+and system paths, and declares no network allow rules.
 
-| OpenShell policy | Can read | Cannot read |
-| --- | --- | --- |
-| [mail](policies/mail.yaml) | RFC 822 pharmacy receipt | care plan, PGx report and variant |
-| [life](policies/life.yaml) | watch, checkup plan and reported medications | mailbox, PGx report and variant |
-| [genome](policies/genome.yaml) | PGx projection and separate variant | mailbox, care plan and reported medications |
+| Mode | Owner opens | Cross-role denials | What is tested |
+| --- | ---: | ---: | --- |
+| [Public snapshot](evidence/snapshot.txt) | 8 | 24 | Receipt, synthetic exports, variant and adapter entry points |
+| [Linked](evidence/isolation.txt) | 12 | 36 | Receipt, source inputs, application modules, adapters, Atlas database and catalog |
 
-The probe attempts an actual file open. Only **EACCES** counts as a denial;
-a missing file or failed CLI is not a pass. The second control removes the
-reported phenotype from a scratch copy inside the genome sandbox, keeping
-the reported diplotype and activity score unchanged. Expected for the **PGx check alone**: **alert → unresolved**.
+The same command then runs all four workers. It repeats the PGx check with
+the phenotype removed **in memory inside the genome sandbox**, leaving the
+reported diplotype and activity score unchanged. The PGx finding must change
+from **alert → unresolved**. The independent medication overlap still stands.
 
 ### 3 · Run the OpenClaw workflow
 
@@ -183,56 +207,62 @@ Model servers can still return wrapped responses. The runner accepts a single
 action name (case insensitive, optionally wrapped in double brackets) only from
 the current role's list. Other responses stop the run for review.
 
-The runner removes its own three temporary sandboxes on normal exit. Check
+The runner removes its own four temporary sandboxes on normal exit. Check
 `openshell sandbox list` after an interrupted run. Stop the foreground model
 and lab gateway with Ctrl+C when finished. Do not share the local state directory.
 
 ## Where the dependencies run
 
-There are two **build** paths. The public default runs the same workers against
-checked-in synthetic exports. It does **not** require or silently impersonate a live
-service. The linked build below executes the original local applications before
-sandbox creation. Their private source, reference database and virtual environments
-are not in this repository. A public checkout alone cannot regenerate those exports.
+The optional **linked** image runs the following components at **runtime**,
+not during image construction. All patient inputs are still fictional.
 
-1. [Health Records + wearable adapter](sources/health.py) starts with empty
+1. **life** · [Health Records + wearable adapter](sources/health.py) starts with empty
    temporary SQLite, runs the app's migrations, signs in to an in-process FastAPI
    client, creates Mark and reads back the two labs and reported medication from
    their normal endpoints. A separately paired device writes a synthetic Health
    Connect heart-rate record, repeats it to check deduplication, and gets **401**
-   when it tries to read lab observations. Only the resulting projection is kept.
+   when it tries to read lab observations. The database is discarded after the replay.
    The stress score is a separate synthetic vendor signal, not a conversion of heart rate.
-2. [Carbon DeCoder adapter](sources/carbon.py) uses the original
+2. **genome** · [Carbon DeCoder adapter](sources/carbon.py) uses the original
    `parse_pharmcat_calls_tsv` on a [fictional outside-call table](sources/mark-demo.tsv).
    This is a parser integration, **not** a sequencing or PharmCAT run. Production
    validation rejects synthetic evidence; the adapter never submits a clinical
    result, claims verified provenance or disables that check. The UGT2B7 record
    is a separate simulation, not a call made by that parser.
-3. [Atlas adapter](sources/atlas.py) queries the existing reference catalog and
+3. **atlas** · [Atlas adapter](sources/atlas.py) queries the existing reference catalog and
    gene–reaction index. The displayed counts are gene matches within the selected
    pathways, not counts of reactions involving codeine. The drug diagram is curated
    from the sources above, not a claim that Reactome contains these exact three edges.
    Source: [Reactome release 97](https://doi.org/10.5281/zenodo.21383214),
    [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/); adapted to a small
    selection of English pathway names, identifiers and counts.
+4. **mail** · The [parser](intake.py) reads a synthetic RFC 822 message in
+   both modes. Only the structured purchase reaches the temporary ledger in
+   **life**. The original message never goes to the model.
 
-With authorized sibling checkouts of `health-records` (tested at `fd0f844`,
-including its API venv and HTTPX) and `wgs-cockpit` (`bf9e501`), from the project root:
+### Build the linked image locally
+
+Requires authorized sibling checkouts containing the pinned commits of
+`health-records` (`fd0f844`) and `wgs-cockpit` (`bf9e501`).
+[Staging](sources/link.py) uses `git archive` to copy selected committed files
+to `.local/upstream`. It does not import the applications, run the adapters or
+copy working trees. Docker installs dependencies from the pinned lockfile
+plus HTTPX. No host project or live database is mounted into a sandbox.
 
 ```sh
 python3 sources/link.py .. &&
-docker build -t total-health:linked .local/linked
-# With the same gateway and model as above:
+docker build --build-context upstream=.local/upstream --target linked -t total-health:linked .
+# With the same lab gateway as above:
 python3 demo.py --linked --verify
+# Also start the local model for the full workflow:
 python3 -u demo.py --linked
 ```
 
-[Source run](evidence/sources.txt) · [Isolation proof](evidence/isolation.txt) ·
-[Full linked run](evidence/mark.txt). The linked flag selects the separate
-Docker tag. It is not an attestation; rebuild after editing inputs. The build
-stage is trusted and outside OpenShell. No database or host project is mounted
-into the workers. Compare the three generated files under `.local/linked/fixtures/`
-with `fixtures/life/day.json`, `fixtures/genome/pgx.json` and `fixtures/pathways.json`.
+[Staging output](evidence/sources.txt) · [Source and isolation checks](evidence/isolation.txt) ·
+[Full linked run](evidence/mark.txt). The flag selects a local Docker tag,
+not a signed attestation. Rebuild after changing inputs. **Do not publish the
+linked image, staging directory or build cache.** They include private application
+code and reference assets that are not distributed in this repository.
 
 ## Scope and trust boundary
 
@@ -246,10 +276,13 @@ The result is a local preview, not a sent message. The story ends with Mark
 calling his doctor. The call and the doctor’s choice of another medicine are
 fictional. The demo never recommends a dose or a replacement.
 
-**Trust boundary.** OpenShell restricts worker processes, not the operator, host
-Python runner, model server or Docker image owner. OpenClaw does not hold the
-sandbox credentials as model tools. The policy tests do not establish clinical
-safety, compliance or confidentiality against a hostile host. The fixtures are
+**Trust boundary.** This is process isolation, not encryption. The host,
+builder, Docker operator and coordinator are trusted. They can inspect the
+image, which contains all four compartments. The local OpenClaw turns and
+model server run outside OpenShell, without model tools for sandbox access.
+The output checks limit what the coordinator accepts; they are not a guarantee
+against a malicious adapter leaking information through permitted fields.
+The policy tests do not establish clinical safety, compliance or confidentiality against a hostile host. The fixtures are
 public by design. Header checks are not sender authentication. This is a
 one-event replay, not an always-on monitor. Failures require manual review.
 
