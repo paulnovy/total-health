@@ -60,7 +60,7 @@ def day_events(day: dict) -> list:
                 f"Your clinician's follow-up for {markers} is overdue. "
                 "Want a reminder after Christmas?"
             )},
-            {"speaker": "Mark", "text": day["mark"]["reminder_reply"]},
+            {"speaker": "Mark", "topic": "reminder_reply", "text": day["mark"]["reminder_reply"]},
         ])
     return events
 

@@ -1,0 +1,18 @@
+OpenShell / life: th-life-9ed0d84b
+OpenShell / mail: th-mail-9ed0d84b
+OpenShell / genome: th-genome-9ed0d84b
+Watch: Elevated stress signal: 86/100.
+OpenClaw: Hey Mark, your watch flagged a spike. How are you doing?
+Mark: I'm fine. Just the Christmas shopping rush and a trip to the dentist. My tooth still hurts a bit. It'll pass.
+OpenClaw: It's been 401 days since your last checkup. Your clinician's follow-up for HbA1c and LDL cholesterol is overdue. Want a reminder after Christmas?
+Mark: Not now. I've still got presents to buy.
+OpenClaw / companion [local/qwen3]: DEFER
+DENIED / mail opening /vault/genome/pgx.json: EACCES
+Purchase registered (not ingestion): rx-20261224-0001 codeine
+OpenClaw / case manager [local/qwen3]: REFER_PGX
+DENIED / life opening /vault/genome/pgx.json: EACCES
+OpenClaw / pharmacogenomics [local/qwen3]: CHECK_CODEINE
+DENIED / genome opening /vault/mail/receipt.eml: EACCES
+Private notification preview / alert: Mark, consult your doctor before taking codeine. Your report identifies you as a CYP2D6 ultrarapid metabolizer. Your body can convert codeine to morphine unusually fast, which can dangerously slow your breathing.
+Evidence: https://www.ema.europa.eu/en/medicines/human/referrals/codeine-containing-medicines
+Story only / Mark calls his doctor. The doctor confirms the concern and selects another pain medicine.
