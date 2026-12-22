@@ -3,6 +3,16 @@
     {"analyte_raw": "HbA1c", "value_raw": "5.4", "unit_raw": "%", "collected_at": "2025-11-18"},
     {"analyte_raw": "LDL cholesterol", "value_raw": "98", "unit_raw": "mg/dL", "collected_at": "2025-11-18"}
   ],
+  "medication": {
+    "record_type": "medication",
+    "name": "Clarithromycin",
+    "substance": "clarithromycin",
+    "basis": "reported_use",
+    "status": "current",
+    "status_as_of": "2026-12-24",
+    "start_date": "2026-12-21",
+    "schedule": "Planned through 2026-12-27"
+  },
   "wearable": {
     "source_id": "mark-demo-heart-1",
     "kind": "heart_rate",

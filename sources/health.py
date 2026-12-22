@@ -1,6 +1,7 @@
-"""Replay fictional Mark's checkup and Health Connect upload through Health Records."""
+"""Replay fictional Mark's checkup, reported medication and watch upload through Health Records."""
 
 import argparse
+from datetime import date
 import json
 import os
 from pathlib import Path
@@ -49,6 +50,15 @@ def replay(api: Path, root: Path) -> dict:
         if len(labs) != len(fixture["observations"]) or len({row["collected_at"] for row in labs}) != 1:
             raise RuntimeError("Expected one synthetic checkup with all observations")
 
+        clinical = path + "/clinical-records"
+        owner.post(clinical, json=fixture["medication"]).raise_for_status()
+        query = {"record_type": "medication", "medication_status": "current"}
+        med, = owner.get(clinical, params=query).raise_for_status().json()["items"]
+        # Current use has no actual stop date. The fixture records a planned end in the schedule.
+        planned = date.fromisoformat(med["schedule"].removeprefix("Planned through "))
+        if med["basis"] != "reported_use" or not med["start_date"] <= med["status_as_of"] <= planned.isoformat():
+            raise RuntimeError("Expected reported use during the planned course")
+
         grant = owner.post(path + "/connections", json={"name": "Synthetic phone"}).raise_for_status().json()
         # A separate client ensures the device never receives the owner's session cookie.
         with TestClient(app, headers=headers) as phone:
@@ -69,6 +79,7 @@ def replay(api: Path, root: Path) -> dict:
     return {
         "last_checkup": labs[0]["collected_at"],
         "markers": sorted(row["analyte_raw"] for row in labs),
+        "medications": [{"ingredient": med["substance"], "start": med["start_date"], "end": planned.isoformat()}],
         "heart_bpm": sample["bpm"],
         "heart_at": sample["time"],
         "write_only_check": denied,
