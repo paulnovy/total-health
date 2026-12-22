@@ -1,49 +1,75 @@
-"""Compile the synthetic inputs with the original applications into a clean build context."""
-import json
+"""Stage pinned application code for a private Docker build. Never run adapters here."""
+import filecmp
+import io
 from pathlib import Path
-import shutil
 import subprocess
 import sys
+import tarfile
+import tempfile
 
-ROOT = Path(__file__).resolve().parents[1]
-OUT = ROOT / ".local/linked"
+OUT = Path(__file__).resolve().parents[1] / ".local/upstream"
+HEALTH = ("health-records", "fd0f844179fea2960bfa55d4de346c0f654840ea")
+CARBON = ("wgs-cockpit", "bf9e5010435d09f43fdba3123318afdc72973a9f")
+PACKAGES = {
+    "life": (HEALTH, [
+        "app/*.py", "alembic/*.py", "alembic.ini", "requirements.lock",
+    ]),
+    "genome": (CARBON, [
+        "app/__init__.py", "app/core/__init__.py", "app/core/mtdna_pgx.py",
+        "app/core/advanced_genomics.py", "app/core/hla_resources.py",
+    ]),
+    "atlas": (HEALTH, [
+        "app/__init__.py", "app/core/__init__.py", "app/core/health_atlas.py",
+        "app/core/health_atlas_reactions.py", "app/data/atlas-reactions-v1.sqlite",
+        "app/data/physiology-atlas-v1.json",
+    ]),
+}
 
 
-def read(adapter, checkout, python=sys.executable):
-    # Both projects have a top-level 'app' package. Keep their imports separate.
-    result = subprocess.run([python, "-IB", str(ROOT / "sources" / adapter), str(checkout)],
-                            check=True, stdout=subprocess.PIPE, text=True)
-    return json.loads(result.stdout)
+def stage(projects, root):
+    for role, ((repo, pin), paths) in PACKAGES.items():
+        # Git pathspec '*' includes nested directories. Keep the index in Atlas only.
+        specs = ["apps/api/" + name for name in paths]
+        if role == "life":
+            specs.append(":(exclude)apps/api/app/data")
+        data = subprocess.check_output([
+            "git", "--no-replace-objects", "-C", projects / repo, "archive",
+            "--format=tar", pin, "--", *specs,
+        ])
+        with tarfile.open(fileobj=io.BytesIO(data)) as archive:
+            for entry in archive:
+                if entry.isdir():
+                    continue
+                path = Path(entry.name)
+                if not entry.isfile() or path.is_absolute() or ".." in path.parts:
+                    raise ValueError(f"Unexpected archive member: {path}")
+                target = root / role / path
+                target.parent.mkdir(parents=True, exist_ok=True)
+                target.write_bytes(archive.extractfile(entry).read())
 
 
-def export(path, data):
-    target = OUT / path
-    target.parent.mkdir(parents=True, exist_ok=True)
-    target.write_text(json.dumps(data, indent=2, sort_keys=True) + "\n")
+def matches(staged):
+    if OUT.is_symlink() or not OUT.is_dir():
+        return False
+    expected = {p.relative_to(staged) for p in staged.rglob("*")}
+    if expected != {p.relative_to(OUT) for p in OUT.rglob("*")}:
+        return False
+    return all(not (OUT / p).is_symlink() and
+               ((OUT / p).is_dir() if (staged / p).is_dir() else
+                filecmp.cmp(staged / p, OUT / p, shallow=False)) for p in expected)
 
 
 def link(projects):
-    api = projects / "health-records"
-    health = read("health.py", api, api / "apps/api/.venv/bin/python")
-    genome = read("carbon.py", projects / "wgs-cockpit")
-    atlas = read("atlas.py", api)
-    day = json.loads((ROOT / "sources/scenario.json").read_text())
-    day["care_plan"].update(last_checkup=health["last_checkup"], markers=health["markers"])
-    day["watch"].update(heart_bpm=health["heart_bpm"], heart_at=health["heart_at"])
-    day["medications"] = health["medications"]
-    # Only the small fictional projections and demo workers enter the build.
-    export("fixtures/life/day.json", day)
-    export("fixtures/genome/pgx.json", genome)
-    export("fixtures/pathways.json", atlas)
-    for name in ("Dockerfile", ".dockerignore", "intake.py", "pgx.py", "case_map.py",
-                 "fixtures/mail/receipt.eml", "fixtures/genome/variant.json"):
-        (OUT / name).parent.mkdir(parents=True, exist_ok=True)
-        shutil.copyfile(ROOT / name, OUT / name)
-    print("Health Records: lab history and medication read back from disposable SQLite.")
-    print("Health Connect: inserted, replay unchanged; lab read HTTP", health["write_only_check"])
-    print("Carbon DeCoder:", genome["provenance"]["parser"], "(fictional outside call)")
-    print("Pathways: Reactome 97", {g: p["count"] for g, p in atlas.items()})
-    print("Ready: docker build -t total-health:linked .local/linked")
+    OUT.parent.mkdir(mode=0o700, exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=OUT.parent) as tmp:
+        staged = Path(tmp) / "upstream"
+        stage(projects, staged)
+        if OUT.exists() or OUT.is_symlink():
+            if not matches(staged):
+                raise SystemExit("Unexpected contents in .local/upstream; move it aside and retry.")
+        else:
+            staged.rename(OUT)
+    print("Pinned source staged in .local/upstream. No adapters executed.")
 
 
 if __name__ == "__main__":
